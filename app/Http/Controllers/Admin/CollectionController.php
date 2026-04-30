@@ -30,7 +30,7 @@ class CollectionController extends Controller
             'slug' => $c->slug,
             'category_id' => $c->category_id,
             'category_name' => $c->category->name,
-            'image' => $c->image,
+            'image' => $this->normalizePublicUrl($c->image),
             'is_active' => $c->is_active,
             'sort_order' => $c->sort_order,
             'products_count' => $c->products_count,
@@ -60,6 +60,7 @@ class CollectionController extends Controller
 
         $category = Category::findOrFail($validated['category_id']);
         $validated['slug'] = $this->uniqueCollectionSlug($category, $validated['name']);
+        $validated['image'] = $this->normalizePublicUrl($validated['image'] ?? null);
         $validated['images'] = $this->mergeGalleryFiles($request, 'gallery_files', [], self::UPLOAD_FOLDER);
 
         if ($request->hasFile('image_file')) {
@@ -83,8 +84,11 @@ class CollectionController extends Controller
                 'name' => $collection->name,
                 'slug' => $collection->slug,
                 'description' => $collection->description,
-                'image' => $collection->image,
-                'images' => $collection->images ?? [],
+                'image' => $this->normalizePublicUrl($collection->image),
+                'images' => array_values(array_filter(array_map(
+                    fn ($u) => $this->normalizePublicUrl(is_string($u) ? $u : null),
+                    $collection->images ?? []
+                ))),
                 'is_active' => $collection->is_active,
                 'sort_order' => $collection->sort_order,
             ],
@@ -99,6 +103,7 @@ class CollectionController extends Controller
 
         $category = Category::findOrFail($validated['category_id']);
         $validated['slug'] = $this->uniqueCollectionSlug($category, $validated['name'], $collection->id);
+        $validated['image'] = $this->normalizePublicUrl($validated['image'] ?? null);
 
         $existingImages = $collection->images ?? [];
         $validated['images'] = $this->mergeGalleryFiles($request, 'gallery_files', $existingImages, self::UPLOAD_FOLDER);

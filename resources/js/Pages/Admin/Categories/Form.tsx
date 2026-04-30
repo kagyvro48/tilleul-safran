@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { useForm, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Save } from 'lucide-react';
 import AdminLayout from '../../../Layouts/AdminLayout';
@@ -31,10 +31,29 @@ function CategoryForm({ category }: Props) {
     gallery_files: [] as File[],
   });
 
+  const [mainFileObjectUrl, setMainFileObjectUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!data.image_file) {
+      setMainFileObjectUrl(null);
+      return;
+    }
+    const u = URL.createObjectURL(data.image_file);
+    setMainFileObjectUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [data.image_file]);
+
   const galleryPreviewUrls = useMemo(() => {
     if (!data.gallery_files?.length) return [];
     return data.gallery_files.map((f) => URL.createObjectURL(f));
   }, [data.gallery_files]);
+
+  const normalizeStorageUrl = (url: string) => {
+    const i = url.toLowerCase().indexOf('/storage/');
+    return i >= 0 ? url.slice(i) : url;
+  };
+
+  const mainPreviewSrc = mainFileObjectUrl || (data.image ? normalizeStorageUrl(data.image) : '');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,7 +111,13 @@ function CategoryForm({ category }: Props) {
                 type="file"
                 accept="image/*"
                 className="w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-800"
-                onChange={(e) => setData('image_file', e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setData('image_file', f);
+                  if (f) {
+                    setData('image', '');
+                  }
+                }}
               />
               {errors.image_file && <p className="text-xs text-red-500 mt-1">{errors.image_file}</p>}
             </div>
@@ -101,14 +126,17 @@ function CategoryForm({ category }: Props) {
               <input
                 type="text"
                 value={data.image}
-                onChange={(e) => setData('image', e.target.value)}
+                onChange={(e) => {
+                  setData('image', e.target.value);
+                  setData('image_file', null);
+                }}
                 placeholder="https://..."
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
-            {data.image && (
+            {mainPreviewSrc && (
               <div className="rounded-lg border border-gray-200 overflow-hidden max-w-xs aspect-video bg-gray-50">
-                <img src={data.image} alt="" className="w-full h-full object-cover" />
+                <img src={mainPreviewSrc} alt="" className="w-full h-full object-cover" />
               </div>
             )}
             <div>

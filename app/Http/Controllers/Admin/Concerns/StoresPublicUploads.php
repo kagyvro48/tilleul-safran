@@ -12,7 +12,9 @@ trait StoresPublicUploads
     {
         $path = $file->store($folder, 'public');
 
-        return Storage::disk('public')->url($path);
+        // IMPORTANT: store relative URLs so they work across environments
+        // even if filesystem 'url' config (APP_URL) is stale/cached.
+        return '/storage/' . ltrim($path, '/');
     }
 
     /**
@@ -43,7 +45,9 @@ trait StoresPublicUploads
             return;
         }
 
-        if (! preg_match('#/storage/(.+)$#', $url, $m)) {
+        $url = $this->normalizePublicUrl($url);
+
+        if (! preg_match('#^/storage/(.+)$#', $url, $m)) {
             return;
         }
 
@@ -58,5 +62,26 @@ trait StoresPublicUploads
         foreach ($urls ?? [] as $url) {
             $this->deleteStoredPublicFile($url);
         }
+    }
+
+    /**
+     * Normalize a stored asset URL.
+     * - If it's a full URL pointing to /storage/..., keep only the /storage/... part.
+     * - Otherwise return as-is.
+     */
+    protected function normalizePublicUrl(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+        $u = trim($url);
+        if ($u === '') {
+            return '';
+        }
+        $pos = stripos($u, '/storage/');
+        if ($pos !== false) {
+            return substr($u, $pos);
+        }
+        return $u;
     }
 }
