@@ -30,11 +30,8 @@ class CategoryController extends Controller
             'name' => $type->name,
             'slug' => $type->slug,
             'description' => $type->description,
-            'image' => $this->normalizePublicUrl($type->image),
-            'images' => array_values(array_filter(array_map(
-                fn ($u) => $this->normalizePublicUrl(is_string($u) ? $u : null),
-                $type->images ?? []
-            ))),
+            'image' => $type->image,
+            'images' => $type->images ?? [],
             'is_active' => $type->is_active,
             'sort_order' => $type->sort_order,
             'collections_count' => $type->collections_count,
@@ -64,7 +61,6 @@ class CategoryController extends Controller
         $validated = $this->validatedCategory($request);
 
         $validated['slug'] = $this->uniqueCategorySlug($validated['name']);
-        $validated['image'] = $this->normalizePublicUrl($validated['image'] ?? null);
         $validated['images'] = $this->mergeGalleryFiles($request, 'gallery_files', [], self::UPLOAD_FOLDER);
 
         if ($request->hasFile('image_file')) {
@@ -87,11 +83,8 @@ class CategoryController extends Controller
                 'name' => $category->name,
                 'slug' => $category->slug,
                 'description' => $category->description,
-                'image' => $this->normalizePublicUrl($category->image),
-                'images' => array_values(array_filter(array_map(
-                    fn ($u) => $this->normalizePublicUrl(is_string($u) ? $u : null),
-                    $category->images ?? []
-                ))),
+                'image' => $category->image,
+                'images' => $category->images ?? [],
                 'is_active' => $category->is_active,
                 'sort_order' => $category->sort_order,
             ],
@@ -103,7 +96,6 @@ class CategoryController extends Controller
         $validated = $this->validatedCategory($request);
 
         $validated['slug'] = $this->uniqueCategorySlug($validated['name'], $category->id);
-        $validated['image'] = $this->normalizePublicUrl($validated['image'] ?? null);
 
         $existingImages = $category->images ?? [];
         $validated['images'] = $this->mergeGalleryFiles($request, 'gallery_files', $existingImages, self::UPLOAD_FOLDER);
